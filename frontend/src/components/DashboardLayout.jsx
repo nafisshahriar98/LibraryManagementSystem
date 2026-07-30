@@ -1,0 +1,104 @@
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import './DashboardLayout.css'
+
+function DashboardLayout() {
+  const navigate = useNavigate()
+
+  function handleLogout() {
+    navigate('/login')
+  }
+
+  return (
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          <span className="sidebar-logo">LM</span>
+
+          <div>
+            <strong>Library</strong>
+            <small>Management System</small>
+          </div>
+        </div>
+
+        <nav className="sidebar-navigation">
+          <NavLink
+            to="/dashboard"
+            className={({ isActive }) =>
+              isActive ? 'navigation-link active' : 'navigation-link'
+            }
+          >
+            Dashboard
+          </NavLink>
+
+          <NavLink
+            to="/branches"
+            className={({ isActive }) =>
+              isActive ? 'navigation-link active' : 'navigation-link'
+            }
+          >
+            Branches
+          </NavLink>
+          <NavLink
+            to="/books"
+            className={({ isActive }) =>
+              isActive ? 'navigation-link active' : 'navigation-link'
+            }
+          >
+            Books
+          </NavLink>
+          <NavLink
+            to="/members"
+            className={({ isActive }) =>
+              isActive ? 'navigation-link active' : 'navigation-link'
+            }
+          >
+            Members
+          </NavLink>
+          <NavLink
+            to="/borrow-return"
+            className={({ isActive }) =>
+              isActive ? 'navigation-link active' : 'navigation-link'
+            }
+          >
+            Borrow & Return
+          </NavLink>
+          <NavLink
+            to="/reservations"
+            className={({ isActive }) =>
+              isActive ? 'navigation-link active' : 'navigation-link'
+            }
+          >
+            Reservations
+          </NavLink>
+          <NavLink
+            to="/reports"
+            className={({ isActive }) =>
+              isActive ? 'navigation-link active' : 'navigation-link'
+            }
+          >
+            Reports
+          </NavLink>
+        </nav>
+      </aside>
+
+      <div className="layout-main">
+        <header className="topbar">
+          <div>
+            <strong>Administrator</strong>
+            <small>admin@library.com</small>
+          </div>
+
+          <button type="button" onClick={handleLogout}>
+            Logout
+          </button>
+        </header>
+
+        <div className="page-content">
+          <Outlet />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default DashboardLayout

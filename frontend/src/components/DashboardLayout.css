@@ -1,0 +1,147 @@
+.layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  background-color: #f1f5f9;
+}
+
+.sidebar {
+  min-height: 100vh;
+  padding: 24px 16px;
+  color: white;
+  background-color: #0f172a;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 28px;
+  border-bottom: 1px solid #334155;
+}
+
+.sidebar-logo {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 10px;
+  color: #1d4ed8;
+  background-color: white;
+  font-weight: 700;
+}
+
+.sidebar-brand div {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-brand small {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.sidebar-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 24px;
+}
+
+.navigation-link {
+  padding: 11px 14px;
+  border-radius: 7px;
+  color: #cbd5e1;
+  text-decoration: none;
+}
+
+.navigation-link:hover {
+  color: white;
+  background-color: #1e293b;
+}
+
+.navigation-link.active {
+  color: white;
+  background-color: #2563eb;
+}
+
+.navigation-link.disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.navigation-link.disabled:hover {
+  color: #cbd5e1;
+  background-color: transparent;
+}
+
+.layout-main {
+  min-width: 0;
+}
+
+.topbar {
+  min-height: 72px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 32px;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: white;
+}
+
+.topbar div {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+}
+
+.topbar small {
+  margin-top: 3px;
+  color: #64748b;
+}
+
+.topbar button {
+  padding: 9px 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  color: #334155;
+  background-color: white;
+  cursor: pointer;
+}
+
+.topbar button:hover {
+  background-color: #f8fafc;
+}
+
+.page-content {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+@media (max-width: 700px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    min-height: auto;
+  }
+
+  .sidebar-navigation {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .topbar {
+    padding: 12px 20px;
+  }
+
+  .page-content {
+    padding: 24px 20px;
+  }
+}

@@ -1,0 +1,168 @@
+.borrow-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.borrow-header h1 {
+    margin: 0 0 8px;
+    color: #0f172a;
+    font-size: 28px;
+}
+
+.borrow-header p {
+    margin: 0;
+    color: #64748b;
+}
+
+.borrow-primary-button {
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 8px;
+    color: white;
+    background-color: #2563eb;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.borrow-primary-button:hover {
+    background-color: #1d4ed8;
+}
+
+.borrow-card {
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background-color: white;
+}
+
+.borrow-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 20px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.borrow-toolbar p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.borrow-search {
+    width: 100%;
+    max-width: 440px;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+}
+
+.borrow-search:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.borrow-table-container {
+    overflow-x: auto;
+}
+
+.borrow-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.borrow-table th,
+.borrow-table td {
+    padding: 15px 20px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.borrow-table th {
+    color: #475569;
+    background-color: #f8fafc;
+    font-size: 13px;
+    text-transform: uppercase;
+}
+
+.borrow-table td {
+    color: #334155;
+    font-size: 14px;
+}
+
+.borrow-table td strong,
+.borrow-table td small {
+    display: block;
+}
+
+.borrow-table td small {
+    margin-top: 4px;
+    color: #64748b;
+}
+
+.borrow-status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.borrow-status.borrowed {
+    color: #1d4ed8;
+    background-color: #dbeafe;
+}
+
+.borrow-status.overdue {
+    color: #b91c1c;
+    background-color: #fee2e2;
+}
+
+.borrow-status.returned {
+    color: #166534;
+    background-color: #dcfce7;
+}
+
+.return-button {
+    padding: 7px 11px;
+    border: 1px solid #86efac;
+    border-radius: 6px;
+    color: #166534;
+    background-color: #f0fdf4;
+    cursor: pointer;
+}
+
+.return-button:hover {
+    background-color: #dcfce7;
+}
+
+.completed-text {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.borrow-empty-message {
+    margin: 0;
+    padding: 40px;
+    color: #64748b;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+
+    .borrow-header,
+    .borrow-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .borrow-search {
+        max-width: none;
+    }
+}
