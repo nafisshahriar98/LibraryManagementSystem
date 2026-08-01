@@ -1,16 +1,20 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../auth/AuthContext'
 import './LoginPage.css'
 
 function LoginPage() {
   const navigate = useNavigate()
+  const { login } = useAuth()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
   const [error, setError] = useState('')
 
-  function handleSubmit(event) {
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  async function handleSubmit(event) {
     event.preventDefault()
     setError('')
 
@@ -19,12 +23,15 @@ function LoginPage() {
       return
     }
 
-    if (email !== 'admin@library.com' || password !== 'admin123') {
-      setError('The email or password is incorrect.')
-      return
+    try {
+      setIsSubmitting(true)
+      await login(email, password, rememberMe)
+      navigate('/dashboard')
+    } catch (requestError) {
+      setError(requestError.message)
+    } finally {
+      setIsSubmitting(false)
     }
-
-    navigate('/dashboard')
   }
 
   return (
@@ -94,13 +101,13 @@ function LoginPage() {
               </a>
             </div>
 
-            <button className="login-button" type="submit">
-              Sign in
+            <button className="login-button" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
 
           <p className="demo-message">
-            Demo: admin@library.com / admin123
+            Local admin: admin@library.local / Admin@12345
           </p>
         </div>
       </section>

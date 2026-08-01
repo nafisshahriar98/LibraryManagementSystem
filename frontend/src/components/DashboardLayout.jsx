@@ -1,10 +1,13 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import './DashboardLayout.css'
+import { useAuth } from '../auth/AuthContext'
 
 function DashboardLayout() {
   const navigate = useNavigate()
+  const { user, logout } = useAuth()
 
   function handleLogout() {
+    logout()
     navigate('/login')
   }
 
@@ -30,14 +33,16 @@ function DashboardLayout() {
             Dashboard
           </NavLink>
 
-          <NavLink
-            to="/branches"
-            className={({ isActive }) =>
-              isActive ? 'navigation-link active' : 'navigation-link'
-            }
-          >
-            Branches
-          </NavLink>
+          {user.role === 'Admin' && (
+            <NavLink
+              to="/branches"
+              className={({ isActive }) =>
+                isActive ? 'navigation-link active' : 'navigation-link'
+              }
+            >
+              Branches
+            </NavLink>
+          )}
           <NavLink
             to="/books"
             className={({ isActive }) =>
@@ -84,8 +89,8 @@ function DashboardLayout() {
       <div className="layout-main">
         <header className="topbar">
           <div>
-            <strong>Administrator</strong>
-            <small>admin@library.com</small>
+            <strong>{user.fullName}</strong>
+            <small>{user.email} · {user.role}</small>
           </div>
 
           <button type="button" onClick={handleLogout}>

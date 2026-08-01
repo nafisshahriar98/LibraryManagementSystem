@@ -8,6 +8,7 @@ import MembersPage from './pages/MembersPage'
 import BorrowReturnPage from './pages/BorrowReturnPage'
 import ReservationsPage from './pages/ReservationsPage'
 import ReportsPage from './pages/ReportsPage'
+import ProtectedRoute from './auth/ProtectedRoute'
 
 function App() {
   return (
@@ -15,14 +16,16 @@ function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
 
-        <Route element={<DashboardLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/books" element={<BooksPage />} />
-          <Route path="/branches" element={<BranchesPage />} />
-          <Route path="/members" element={<MembersPage />} />
-          <Route path="/borrow-return" element={<BorrowReturnPage />} />
-          <Route path="/reservations" element={<ReservationsPage />} />
-          <Route path="/reports" element={<ReportsPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/books" element={<BooksPage />} />
+            <Route path="/branches" element={<BranchesPage />} />
+            <Route path="/members" element={<MembersPage />} />
+            <Route path="/borrow-return" element={<BorrowReturnPage />} />
+            <Route path="/reservations" element={<ReservationsPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+          </Route>
         </Route>
 
         <Route

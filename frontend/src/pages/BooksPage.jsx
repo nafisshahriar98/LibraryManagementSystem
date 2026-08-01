@@ -1,344 +1,65 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { apiRequest } from '../api/apiClient'
+import { useAuth } from '../auth/AuthContext'
 import './BooksPage.css'
 
-const initialBooks = [
-    {
-        id: 1,
-        title: 'Clean Code',
-        author: 'Robert C. Martin',
-        isbn: '9780132350884',
-        category: 'Software Engineering',
-        status: 'Available',
-    },
-    {
-        id: 2,
-        title: 'The Pragmatic Programmer',
-        author: 'Andrew Hunt',
-        isbn: '9780135957059',
-        category: 'Software Engineering',
-        status: 'Borrowed',
-    },
-    {
-        id: 3,
-        title: 'Atomic Habits',
-        author: 'James Clear',
-        isbn: '9780735211292',
-        category: 'Self Development',
-        status: 'Available',
-    },
-]
+const emptyForm = { title: '', author: '', isbn: '', category: '', branchId: '', totalCopies: 1 }
 
 function BooksPage() {
-    const [books, setBooks] = useState(initialBooks)
-    const [searchText, setSearchText] = useState('')
-    const [showForm, setShowForm] = useState(false)
-    const [editingBookId, setEditingBookId] = useState(null)
+  const { user } = useAuth()
+  const [books, setBooks] = useState([])
+  const [branches, setBranches] = useState([])
+  const [search, setSearch] = useState('')
+  const [form, setForm] = useState(emptyForm)
+  const [editingId, setEditingId] = useState(null)
+  const [showForm, setShowForm] = useState(false)
+  const [error, setError] = useState('')
 
-    const [title, setTitle] = useState('')
-    const [author, setAuthor] = useState('')
-    const [isbn, setIsbn] = useState('')
-    const [category, setCategory] = useState('')
-    const [error, setError] = useState('')
+  const load = useCallback(async () => {
+    try {
+      const [bookData, branchData] = await Promise.all([apiRequest('/books'), apiRequest('/branches')])
+      setBooks(bookData)
+      setBranches(branchData)
+    } catch (requestError) { setError(requestError.message) }
+  }, [])
 
-    function handleSaveBook(event) {
-        event.preventDefault()
-        setError('')
+  useEffect(() => { load() }, [load])
+  function change(event) { setForm({ ...form, [event.target.name]: event.target.value }) }
+  function close() { setForm(emptyForm); setEditingId(null); setShowForm(false); setError('') }
 
-        if (
-            title === '' ||
-            author === '' ||
-            isbn === '' ||
-            category === ''
-        ) {
-            setError('Please complete all fields.')
-            return
-        }
+  async function submit(event) {
+    event.preventDefault()
+    try {
+      const body = editingId
+        ? { title: form.title, author: form.author, category: form.category, totalCopies: Number(form.totalCopies) }
+        : { ...form, totalCopies: Number(form.totalCopies) }
+      await apiRequest(editingId ? `/books/${editingId}` : '/books', { method: editingId ? 'PUT' : 'POST', body: JSON.stringify(body) })
+      close(); await load()
+    } catch (requestError) { setError(requestError.message) }
+  }
 
-        const isbnAlreadyExists = books.some(
-            (book) =>
-                book.isbn === isbn &&
-                book.id !== editingBookId
-        )
+  function edit(book) {
+    setForm({ title: book.title, author: book.author, isbn: book.isbn, category: book.category, branchId: book.branchId, totalCopies: book.totalCopies })
+    setEditingId(book.id); setShowForm(true)
+  }
 
-        if (isbnAlreadyExists) {
-            setError('A book with this ISBN already exists.')
-            return
-        }
+  async function remove(id) {
+    if (!window.confirm('Delete this book?')) return
+    try { await apiRequest(`/books/${id}`, { method: 'DELETE' }); await load() } catch (requestError) { setError(requestError.message) }
+  }
 
-        if (editingBookId !== null) {
-            const updatedBooks = books.map((book) => {
-                if (book.id === editingBookId) {
-                    return {
-                        ...book,
-                        title: title,
-                        author: author,
-                        isbn: isbn,
-                        category: category,
-                    }
-                }
+  const filtered = books.filter((book) => `${book.title} ${book.author} ${book.isbn}`.toLowerCase().includes(search.toLowerCase()))
 
-                return book
-            })
-
-            setBooks(updatedBooks)
-        } else {
-            const newBook = {
-                id: Date.now(),
-                title: title,
-                author: author,
-                isbn: isbn,
-                category: category,
-                status: 'Available',
-            }
-
-            setBooks([...books, newBook])
-        }
-
-        setTitle('')
-        setAuthor('')
-        setIsbn('')
-        setCategory('')
-        setEditingBookId(null)
-        setShowForm(false)
-    }
-    function handleEditBook(book) {
-        setTitle(book.title)
-        setAuthor(book.author)
-        setIsbn(book.isbn)
-        setCategory(book.category)
-
-        setEditingBookId(book.id)
-        setError('')
-        setShowForm(true)
-
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth',
-        })
-    }
-
-    function handleDeleteBook(bookId) {
-        const confirmed = window.confirm(
-            'Are you sure you want to delete this book?'
-        )
-
-        if (!confirmed) {
-            return
-        }
-
-        const remainingBooks = books.filter(
-            (book) => book.id !== bookId
-        )
-
-        setBooks(remainingBooks)
-    }
-
-    function handleCancel() {
-        setTitle('')
-        setAuthor('')
-        setIsbn('')
-        setCategory('')
-        setEditingBookId(null)
-        setError('')
-        setShowForm(false)
-    }
-    function handleShowAddForm() {
-        setTitle('')
-        setAuthor('')
-        setIsbn('')
-        setCategory('')
-        setEditingBookId(null)
-        setError('')
-        setShowForm(true)
-    }
-
-    const filteredBooks = books.filter((book) => {
-        const search = searchText.toLowerCase()
-
-        return (
-            book.title.toLowerCase().includes(search) ||
-            book.author.toLowerCase().includes(search) ||
-            book.isbn.includes(search)
-        )
-    })
-
-    return (
-        <main>
-            <header className="page-header">
-                <div>
-                    <h1>Book Management</h1>
-                    <p>View and manage the books in your library.</p>
-                </div>
-
-                <button
-                    className="primary-button"
-                    type="button"
-                    onClick={handleShowAddForm}
-                >
-                    Add Book
-                </button>
-            </header>
-
-            {showForm && (
-                <section className="book-form-card">
-                    <div className="form-heading">
-                        <h2>{editingBookId !== null ? 'Edit Book' : 'Add New Book'}</h2>
-                        <p>
-                            {editingBookId !== null
-                                ? 'Update the information for this book.'
-                                : 'Enter the information for the new book.'}
-                        </p>
-                    </div>
-
-                    <form onSubmit={handleSaveBook}>
-                        {error && (
-                            <div className="form-error" role="alert">
-                                {error}
-                            </div>
-                        )}
-
-                        <div className="book-form-grid">
-                            <div className="form-group">
-                                <label htmlFor="book-title">Title</label>
-
-                                <input
-                                    id="book-title"
-                                    type="text"
-                                    placeholder="Enter book title"
-                                    value={title}
-                                    onChange={(event) => setTitle(event.target.value)}
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <label htmlFor="book-author">Author</label>
-
-                                <input
-                                    id="book-author"
-                                    type="text"
-                                    placeholder="Enter author name"
-                                    value={author}
-                                    onChange={(event) => setAuthor(event.target.value)}
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <label htmlFor="book-isbn">ISBN</label>
-
-                                <input
-                                    id="book-isbn"
-                                    type="text"
-                                    placeholder="Enter ISBN"
-                                    value={isbn}
-                                    onChange={(event) => setIsbn(event.target.value)}
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <label htmlFor="book-category">Category</label>
-
-                                <input
-                                    id="book-category"
-                                    type="text"
-                                    placeholder="Enter category"
-                                    value={category}
-                                    onChange={(event) => setCategory(event.target.value)}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="form-actions">
-                            <button
-                                className="secondary-button"
-                                type="button"
-                                onClick={handleCancel}
-                            >
-                                Cancel
-                            </button>
-
-                            <button className="primary-button" type="submit">
-                                {editingBookId !== null ? 'Update Book' : 'Save Book'}
-                            </button>
-                        </div>
-                    </form>
-                </section>
-            )}
-
-            <section className="books-section">
-                <div className="books-toolbar">
-                    <input
-                        className="search-input"
-                        type="search"
-                        placeholder="Search by title, author, or ISBN"
-                        value={searchText}
-                        onChange={(event) => setSearchText(event.target.value)}
-                    />
-
-                    <p>{filteredBooks.length} book(s) found</p>
-                </div>
-
-                <div className="table-container">
-                    <table className="books-table">
-                        <thead>
-                            <tr>
-                                <th>Title</th>
-                                <th>Author</th>
-                                <th>ISBN</th>
-                                <th>Category</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {filteredBooks.map((book) => (
-                                <tr key={book.id}>
-                                    <td>{book.title}</td>
-                                    <td>{book.author}</td>
-                                    <td>{book.isbn}</td>
-                                    <td>{book.category}</td>
-
-                                    <td>
-                                        <span
-                                            className={`book-status ${book.status.toLowerCase()}`}
-                                        >
-                                            {book.status}
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <div className="table-actions">
-                                            <button
-                                                className="action-button"
-                                                type="button"
-                                                onClick={() => handleEditBook(book)}
-                                            >
-                                                Edit
-                                            </button>
-
-                                            <button
-                                                className="delete-button"
-                                                type="button"
-                                                onClick={() => handleDeleteBook(book.id)}
-                                            >
-                                                Delete
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-
-                    {filteredBooks.length === 0 && (
-                        <p className="empty-message">
-                            No books match your search.
-                        </p>
-                    )}
-                </div>
-            </section>
-        </main>
-    )
+  return <main>
+    <header className="page-header"><div><h1>Books</h1><p>Manage the library catalogue and inventory.</p></div><button className="primary-button" onClick={() => setShowForm(true)}>Add Book</button></header>
+    {showForm && <section className="book-form-card"><div className="form-heading"><h2>{editingId ? 'Edit Book' : 'Add Book'}</h2></div><form onSubmit={submit}>{error && <div className="form-error">{error}</div>}<div className="book-form-grid">
+      {['title', 'author', 'isbn', 'category'].map((field) => <div className="form-group" key={field}><label htmlFor={`book-${field}`}>{field.toUpperCase()}</label><input id={`book-${field}`} name={field} value={form[field]} onChange={change} disabled={editingId && field === 'isbn'} required /></div>)}
+      <div className="form-group"><label htmlFor="book-branch">Branch</label><select id="book-branch" name="branchId" value={form.branchId} onChange={change} disabled={Boolean(editingId)} required><option value="">Select branch</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></div>
+      <div className="form-group"><label htmlFor="book-copies">Total copies</label><input id="book-copies" name="totalCopies" type="number" min="1" value={form.totalCopies} onChange={change} required /></div>
+    </div><div className="form-actions"><button className="secondary-button" type="button" onClick={close}>Cancel</button><button className="primary-button" type="submit">Save</button></div></form></section>}
+    {error && !showForm && <p role="alert">{error}</p>}
+    <section className="books-section"><div className="books-toolbar"><input className="search-input" placeholder="Search by title, author, or ISBN" value={search} onChange={(event) => setSearch(event.target.value)} /><p>{filtered.length} book(s)</p></div><div className="table-container"><table className="books-table"><thead><tr><th>Title</th><th>Author</th><th>ISBN</th><th>Category</th><th>Available</th><th>Actions</th></tr></thead><tbody>{filtered.map((book) => <tr key={book.id}><td>{book.title}</td><td>{book.author}</td><td>{book.isbn}</td><td>{book.category}</td><td>{book.availableCopies} / {book.totalCopies}</td><td><div className="table-actions"><button className="action-button" onClick={() => edit(book)}>Edit</button>{user.role === 'Admin' && <button className="delete-button" onClick={() => remove(book.id)}>Delete</button>}</div></td></tr>)}</tbody></table></div>{!filtered.length && <p className="empty-message">No books found.</p>}</section>
+  </main>
 }
 
 export default BooksPage

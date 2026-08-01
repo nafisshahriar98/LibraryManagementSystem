@@ -108,9 +108,10 @@ public class Book
     }
 
     public void Update(
-        string title,
-        string author,
-        string category)
+    string title,
+    string author,
+    string category,
+    int totalCopies)
     {
         if (string.IsNullOrWhiteSpace(title))
         {
@@ -133,8 +134,26 @@ public class Book
                 nameof(category));
         }
 
+        if (totalCopies < 1)
+        {
+            throw new ArgumentException(
+                "Total copies must be at least one.",
+                nameof(totalCopies));
+        }
+
+        int borrowedCopies = TotalCopies - AvailableCopies;
+
+        if (totalCopies < borrowedCopies)
+        {
+            throw new InvalidOperationException(
+                "Total copies cannot be less than the number currently borrowed.");
+        }
+
         Title = title.Trim();
         Author = author.Trim();
         Category = category.Trim();
+
+        AvailableCopies += totalCopies - TotalCopies;
+        TotalCopies = totalCopies;
     }
 }

@@ -1,369 +1,111 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { apiRequest } from '../api/apiClient'
 import './BranchesPage.css'
 
-const initialBranches = [
-    {
-        id: 1,
-        name: 'Central Library',
-        code: 'BR-001',
-        address: '12 Main Street, Dhaka',
-        phone: '01700000001',
-        status: 'Active',
-    },
-    {
-        id: 2,
-        name: 'North Branch',
-        code: 'BR-002',
-        address: '25 North Avenue, Dhaka',
-        phone: '01700000002',
-        status: 'Active',
-    },
-    {
-        id: 3,
-        name: 'South Branch',
-        code: 'BR-003',
-        address: '8 Lake Road, Dhaka',
-        phone: '01700000003',
-        status: 'Inactive',
-    },
-]
+const emptyForm = { name: '', code: '', address: '', phone: '' }
 
 function BranchesPage() {
-    const [branches, setBranches] = useState(initialBranches)
-    const [searchText, setSearchText] = useState('')
-    const [showForm, setShowForm] = useState(false)
-    const [editingBranchId, setEditingBranchId] = useState(null)
+  const [branches, setBranches] = useState([])
+  const [search, setSearch] = useState('')
+  const [form, setForm] = useState(emptyForm)
+  const [editingId, setEditingId] = useState(null)
+  const [showForm, setShowForm] = useState(false)
+  const [error, setError] = useState('')
 
-    const [name, setName] = useState('')
-    const [code, setCode] = useState('')
-    const [address, setAddress] = useState('')
-    const [phone, setPhone] = useState('')
-    const [status, setStatus] = useState('Active')
-    const [error, setError] = useState('')
-
-    function handleSaveBranch(event) {
-        event.preventDefault()
-        setError('')
-
-        if (
-            name === '' ||
-            code === '' ||
-            address === '' ||
-            phone === ''
-        ) {
-            setError('Please complete all fields.')
-            return
-        }
-
-        const codeAlreadyExists = branches.some(
-            (branch) =>
-                branch.code.toLowerCase() === code.toLowerCase() &&
-                branch.id !== editingBranchId
-        )
-
-        if (codeAlreadyExists) {
-            setError('A branch with this code already exists.')
-            return
-        }
-
-        if (editingBranchId !== null) {
-            const updatedBranches = branches.map((branch) => {
-                if (branch.id === editingBranchId) {
-                    return {
-                        ...branch,
-                        name: name,
-                        code: code,
-                        address: address,
-                        phone: phone,
-                        status: status,
-                    }
-                }
-
-                return branch
-            })
-
-            setBranches(updatedBranches)
-        } else {
-            const newBranch = {
-                id: Date.now(),
-                name: name,
-                code: code,
-                address: address,
-                phone: phone,
-                status: status,
-            }
-
-            setBranches([...branches, newBranch])
-        }
-
-        resetBranchForm()
+  const loadBranches = useCallback(async () => {
+    try {
+      setBranches(await apiRequest('/branches'))
+    } catch (requestError) {
+      setError(requestError.message)
     }
-    function resetBranchForm() {
-        setName('')
-        setCode('')
-        setAddress('')
-        setPhone('')
-        setStatus('Active')
-        setEditingBranchId(null)
-        setError('')
-        setShowForm(false)
+  }, [])
+
+  useEffect(() => { loadBranches() }, [loadBranches])
+
+  function change(event) {
+    setForm({ ...form, [event.target.name]: event.target.value })
+  }
+
+  function closeForm() {
+    setForm(emptyForm)
+    setEditingId(null)
+    setShowForm(false)
+    setError('')
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    try {
+      const path = editingId ? `/branches/${editingId}` : '/branches'
+      const body = editingId
+        ? { name: form.name, address: form.address, phone: form.phone }
+        : form
+      await apiRequest(path, {
+        method: editingId ? 'PUT' : 'POST',
+        body: JSON.stringify(body),
+      })
+      closeForm()
+      await loadBranches()
+    } catch (requestError) {
+      setError(requestError.message)
     }
+  }
 
-    function handleShowAddForm() {
-        resetBranchForm()
-        setShowForm(true)
+  function edit(branch) {
+    setForm({ name: branch.name, code: branch.code, address: branch.address, phone: branch.phone })
+    setEditingId(branch.id)
+    setShowForm(true)
+  }
+
+  async function remove(id) {
+    if (!window.confirm('Delete this branch?')) return
+    try {
+      await apiRequest(`/branches/${id}`, { method: 'DELETE' })
+      await loadBranches()
+    } catch (requestError) {
+      setError(requestError.message)
     }
+  }
 
-    function handleEditBranch(branch) {
-        setName(branch.name)
-        setCode(branch.code)
-        setAddress(branch.address)
-        setPhone(branch.phone)
-        setStatus(branch.status)
+  const filtered = branches.filter((branch) =>
+    `${branch.name} ${branch.code} ${branch.address}`.toLowerCase().includes(search.toLowerCase()))
 
-        setEditingBranchId(branch.id)
-        setError('')
-        setShowForm(true)
-
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth',
-        })
-    }
-
-    function handleDeleteBranch(branchId) {
-        const confirmed = window.confirm(
-            'Are you sure you want to delete this branch?'
-        )
-
-        if (!confirmed) {
-            return
-        }
-
-        const remainingBranches = branches.filter(
-            (branch) => branch.id !== branchId
-        )
-
-        setBranches(remainingBranches)
-
-        if (editingBranchId === branchId) {
-            resetBranchForm()
-        }
-    }
-
-    function handleCancel() {
-        resetBranchForm()
-    }
-
-    const filteredBranches = branches.filter((branch) => {
-        const search = searchText.toLowerCase()
-
-        return (
-            branch.name.toLowerCase().includes(search) ||
-            branch.code.toLowerCase().includes(search) ||
-            branch.address.toLowerCase().includes(search)
-        )
-    })
-
-    return (
-        <main>
-            <header className="branches-header">
-                <div>
-                    <h1>Branch Management</h1>
-                    <p>View and manage your library branches.</p>
+  return (
+    <main>
+      <header className="branches-header">
+        <div><h1>Branches</h1><p>Manage library locations.</p></div>
+        <button className="branch-primary-button" onClick={() => setShowForm(true)}>Add Branch</button>
+      </header>
+      {showForm && (
+        <section className="branch-form-card">
+          <div className="branch-form-heading"><h2>{editingId ? 'Edit Branch' : 'Add Branch'}</h2></div>
+          <form onSubmit={submit}>
+            {error && <div className="branch-form-error" role="alert">{error}</div>}
+            <div className="branch-form-grid">
+              {['name', 'code', 'address', 'phone'].map((field) => (
+                <div className="form-group" key={field}>
+                  <label htmlFor={`branch-${field}`}>{field[0].toUpperCase() + field.slice(1)}</label>
+                  <input id={`branch-${field}`} name={field} value={form[field]} onChange={change} disabled={editingId && field === 'code'} required />
                 </div>
-
-                <button
-                    className="branch-primary-button"
-                    type="button"
-                    onClick={handleShowAddForm}
-                >
-                    Add Branch
-                </button>
-            </header>
-
-            {showForm && (
-                <section className="branch-form-card">
-                    <div className="branch-form-heading">
-                        <h2>
-                            {editingBranchId !== null
-                                ? 'Edit Branch'
-                                : 'Add New Branch'}
-                        </h2>
-                        <p>
-                            {editingBranchId !== null
-                                ? 'Update the information for this branch.'
-                                : 'Enter the information for the new branch.'}
-                        </p>
-                    </div>
-
-                    <form onSubmit={handleSaveBranch}>
-                        {error && (
-                            <div className="branch-form-error" role="alert">
-                                {error}
-                            </div>
-                        )}
-
-                        <div className="branch-form-grid">
-                            <div className="form-group">
-                                <label htmlFor="branch-name">Branch name</label>
-
-                                <input
-                                    id="branch-name"
-                                    type="text"
-                                    placeholder="Enter branch name"
-                                    value={name}
-                                    onChange={(event) => setName(event.target.value)}
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <label htmlFor="branch-code">Branch code</label>
-
-                                <input
-                                    id="branch-code"
-                                    type="text"
-                                    placeholder="For example, BR-004"
-                                    value={code}
-                                    onChange={(event) => setCode(event.target.value)}
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <label htmlFor="branch-address">Address</label>
-
-                                <input
-                                    id="branch-address"
-                                    type="text"
-                                    placeholder="Enter branch address"
-                                    value={address}
-                                    onChange={(event) => setAddress(event.target.value)}
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <label htmlFor="branch-phone">Phone</label>
-
-                                <input
-                                    id="branch-phone"
-                                    type="tel"
-                                    placeholder="Enter phone number"
-                                    value={phone}
-                                    onChange={(event) => setPhone(event.target.value)}
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <label htmlFor="branch-status">Status</label>
-
-                                <select
-                                    id="branch-status"
-                                    value={status}
-                                    onChange={(event) => setStatus(event.target.value)}
-                                >
-                                    <option value="Active">Active</option>
-                                    <option value="Inactive">Inactive</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div className="branch-form-actions">
-                            <button
-                                className="branch-secondary-button"
-                                type="button"
-                                onClick={handleCancel}
-                            >
-                                Cancel
-                            </button>
-
-                            <button
-                                className="branch-primary-button"
-                                type="submit"
-                            >
-                                {editingBranchId !== null
-                                    ? 'Update Branch'
-                                    : 'Save Branch'}
-                            </button>
-                        </div>
-                    </form>
-                </section>
-            )}
-
-            <section className="branches-card">
-                <div className="branches-toolbar">
-                    <input
-                        className="branch-search"
-                        type="search"
-                        placeholder="Search by name, code, or address"
-                        value={searchText}
-                        onChange={(event) => setSearchText(event.target.value)}
-                    />
-
-                    <p>{filteredBranches.length} branch(es) found</p>
-                </div>
-
-                <div className="branches-table-container">
-                    <table className="branches-table">
-                        <thead>
-                            <tr>
-                                <th>Branch</th>
-                                <th>Code</th>
-                                <th>Address</th>
-                                <th>Phone</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {filteredBranches.map((branch) => (
-                                <tr key={branch.id}>
-                                    <td>{branch.name}</td>
-                                    <td>{branch.code}</td>
-                                    <td>{branch.address}</td>
-                                    <td>{branch.phone}</td>
-
-                                    <td>
-                                        <span
-                                            className={`branch-status ${branch.status.toLowerCase()}`}
-                                        >
-                                            {branch.status}
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <div className="branch-table-actions">
-                                            <button
-                                                className="branch-action-button"
-                                                type="button"
-                                                onClick={() => handleEditBranch(branch)}
-                                            >
-                                                Edit
-                                            </button>
-
-                                            <button
-                                                className="branch-delete-button"
-                                                type="button"
-                                                onClick={() => handleDeleteBranch(branch.id)}
-                                            >
-                                                Delete
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-
-                    {filteredBranches.length === 0 && (
-                        <p className="branch-empty-message">
-                            No branches match your search.
-                        </p>
-                    )}
-                </div>
-            </section>
-        </main>
-    )
+              ))}
+            </div>
+            <div className="branch-form-actions">
+              <button className="branch-secondary-button" type="button" onClick={closeForm}>Cancel</button>
+              <button className="branch-primary-button" type="submit">Save</button>
+            </div>
+          </form>
+        </section>
+      )}
+      {error && !showForm && <p role="alert">{error}</p>}
+      <section className="branches-card">
+        <div className="branches-toolbar"><input className="branch-search" placeholder="Search branches" value={search} onChange={(event) => setSearch(event.target.value)} /><p>{filtered.length} branch(es)</p></div>
+        <div className="branches-table-container"><table className="branches-table"><thead><tr><th>Name</th><th>Code</th><th>Address</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>{filtered.map((branch) => <tr key={branch.id}><td>{branch.name}</td><td>{branch.code}</td><td>{branch.address}</td><td>{branch.phone}</td><td>{branch.isActive ? 'Active' : 'Inactive'}</td><td><div className="branch-table-actions"><button className="branch-action-button" onClick={() => edit(branch)}>Edit</button><button className="branch-delete-button" onClick={() => remove(branch.id)}>Delete</button></div></td></tr>)}</tbody>
+        </table></div>
+        {!filtered.length && <p className="branch-empty-message">No branches found.</p>}
+      </section>
+    </main>
+  )
 }
 
 export default BranchesPage
