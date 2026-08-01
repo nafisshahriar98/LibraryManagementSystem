@@ -17,5 +17,9 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // Loading remote data from an effect is intentional in this client app.
+      'react-hooks/set-state-in-effect': 'off',
+    },
   },
 ])
